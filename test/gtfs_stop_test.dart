@@ -3,9 +3,6 @@ import 'package:sofia_bus_pro/data/gtfs_stop.dart';
 
 void main() {
   test('parses valid GTFS stop rows', () {
-    const csv = 'stop_id,stop_code,stop_name,stop_lat,stop_lon\n'
-        '100,100,Орлов мост,42.6859,23. મૂ';
-    // Keep coordinates valid and numeric.
     const validCsv = 'stop_id,stop_code,stop_name,stop_lat,stop_lon\n'
         '100,100,Орлов мост,42.6859,23.3342\n'
         'bad,,Missing coords,,';
