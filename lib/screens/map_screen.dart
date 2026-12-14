@@ -44,6 +44,62 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
+
+  void _showVehicleDetails(GtfsLiveVehicle vehicle) {
+    final updatedAt = vehicle.timestamp == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(vehicle.timestamp! * 1000).toLocal();
+    final timeText = updatedAt == null
+        ? 'Няма времеви печат'
+        : '${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')}:${updatedAt.second.toString().padLeft(2, '0')}';
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const CircleAvatar(
+                  backgroundColor: Color(0xFFE5F0FF),
+                  child: Icon(Icons.directions_bus_filled_rounded, color: Color(0xFF1565C0)),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('Превозно средство', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+                IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded)),
+              ]),
+              const SizedBox(height: 12),
+              _vehicleInfoRow('Номер на превозното средство', vehicle.vehicleLabel),
+              _vehicleInfoRow('ID на линия', vehicle.routeId),
+              _vehicleInfoRow('ID на курс', vehicle.tripId),
+              _vehicleInfoRow('Последна актуализация', timeText),
+              const SizedBox(height: 12),
+              const Text(
+                'Позицията е получена от потока на градския транспорт в реално време. Някои данни може да не се предоставят за всяко превозно средство.',
+                style: TextStyle(color: Colors.black54, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _vehicleInfoRow(String label, String? value) {
+    final shown = value == null || value.trim().isEmpty ? 'Няма данни' : value;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(children: [
+        Expanded(child: Text(label, style: const TextStyle(color: Colors.black54))),
+        const SizedBox(width: 12),
+        Flexible(child: Text(shown, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,7 +167,9 @@ class _MapScreenState extends State<MapScreen> {
                         point: LatLng(vehicle.latitude, vehicle.longitude),
                         width: 38,
                         height: 38,
-                        child: Tooltip(
+                        child: GestureDetector(
+                          onTap: () => _showVehicleDetails(vehicle),
+                          child: Tooltip(
                           message: 'Превозно средство в реално време'
                               + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\nНомер: ${vehicle.vehicleLabel}')
                               + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\nЛиния: ${vehicle.routeId}'),
