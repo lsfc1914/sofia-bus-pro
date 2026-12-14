@@ -22,6 +22,7 @@ class _MapScreenState extends State<MapScreen> {
   late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
   String _search = '';
   Timer? _vehicleRefreshTimer;
+  Timer? _searchDebounceTimer;
   bool _vehicleRefreshInProgress = false;
 
   @override
@@ -31,7 +32,11 @@ class _MapScreenState extends State<MapScreen> {
     _vehiclesFuture = _gtfsService.fetchLiveVehicles();
     _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 20), (_) => _refreshVehicles());
     _searchController.addListener(() {
-      if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
+      _searchDebounceTimer?.cancel();
+      _searchDebounceTimer = Timer(const Duration(milliseconds: 250), () {
+        if (!mounted) return;
+        setState(() => _search = _searchController.text.trim().toLowerCase());
+      });
     });
   }
 
@@ -52,6 +57,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _vehicleRefreshTimer?.cancel();
+    _searchDebounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
