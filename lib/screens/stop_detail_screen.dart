@@ -5,6 +5,8 @@ import '../data/gtfs_stop_time.dart';
 import '../data/gtfs_trip.dart';
 import '../data/gtfs_route.dart';
 import '../data/gtfs_service.dart';
+import '../data/favorites_store.dart';
+import '../services/bus_notification_service.dart';
 
 class StopDetailScreen extends StatefulWidget {
   const StopDetailScreen({super.key, required this.stop});
@@ -17,11 +19,34 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   late Future<_StopSchedule> _future;
   final _service = GtfsService();
   Timer? _arrivalRefreshTimer;
+  bool _isFavorite = false;
   @override
   void initState() {
     super.initState();
     _future = _load();
+    _loadFavoriteState();
     _arrivalRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshArrivals());
+  }
+
+  Future<void> _loadFavoriteState() async {
+    final saved = await FavoritesStore.contains(widget.stop.stopId);
+    if (mounted) setState(() => _isFavorite = saved);
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavorite) {
+      await FavoritesStore.remove(widget.stop.stopId);
+    } else {
+      await FavoritesStore.add(widget.stop);
+      await BusNotificationService.instance.requestPermission();
+    }
+    if (!mounted) return;
+    setState(() => _isFavorite = !_isFavorite);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(_isFavorite
+          ? 'Спирката е добавена в Любими. Ще получаваш известие при автобус на до 300 м.'
+          : 'Спирката е премахната от Любими.'),
+    ));
   }
 
   Future<void> _refreshArrivals() async {
@@ -72,8 +97,15 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.stop.stopName),
       backgroundColor: const Color(0xFF176B54), foregroundColor: Colors.white,
-      actions: [IconButton(onPressed: () => setState(() => _future = _load()),
-        icon: const Icon(Icons.refresh_rounded))]),
+      actions: [
+        IconButton(
+          tooltip: _isFavorite ? 'Премахни от любими' : 'Добави в любими и включи известия',
+          onPressed: _toggleFavorite,
+          icon: Icon(_isFavorite ? Icons.star_rounded : Icons.star_outline_rounded),
+        ),
+        IconButton(onPressed: () => setState(() => _future = _load()),
+          icon: const Icon(Icons.refresh_rounded)),
+      ]),
     body: FutureBuilder<_StopSchedule>(future: _future, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
