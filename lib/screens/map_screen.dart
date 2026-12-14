@@ -65,19 +65,25 @@ class _MapScreenState extends State<MapScreen> {
     final bearingText = vehicle.bearing == null
         ? null
         : '${vehicle.bearing!.round()}° (${_compassDirection(vehicle.bearing!)})';
-    final speedText = vehicle.speed == null
+    final speedKmh = vehicle.speed == null ? null : vehicle.speed! * 3.6;
+    final speedText = speedKmh == null
         ? null
-        : '${(vehicle.speed! * 3.6).toStringAsFixed(1)} km/h';
+        : speedKmh < 0 || speedKmh > 120
+            ? 'Ненадеждна стойност'
+            : '${speedKmh.toStringAsFixed(1)} km/h';
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetContext).size.height * 0.82),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Row(children: [
                 const CircleAvatar(
                   backgroundColor: Color(0xFFE5F0FF),
@@ -102,7 +108,8 @@ class _MapScreenState extends State<MapScreen> {
                 'Позицията е получена от потока на градския транспорт в реално време. Някои данни може да не се предоставят за всяко превозно средство.',
                 style: TextStyle(color: Colors.black54, fontSize: 12),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
