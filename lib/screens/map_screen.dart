@@ -8,7 +8,8 @@ import '../data/gtfs_stop.dart';
 import 'stop_detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.initialSearch = ''});
+  final String initialSearch;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -31,6 +32,8 @@ class _MapScreenState extends State<MapScreen> {
     _stopsFuture = _gtfsService.fetchStops();
     _vehiclesFuture = _gtfsService.fetchLiveVehicles();
     _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 20), (_) => _refreshVehicles());
+    _searchController.text = widget.initialSearch;
+    _search = widget.initialSearch.trim().toLowerCase();
     _searchController.addListener(() {
       _searchDebounceTimer?.cancel();
       _searchDebounceTimer = Timer(const Duration(milliseconds: 250), () {
@@ -38,6 +41,16 @@ class _MapScreenState extends State<MapScreen> {
         setState(() => _search = _searchController.text.trim().toLowerCase());
       });
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSearch != widget.initialSearch &&
+        _searchController.text != widget.initialSearch) {
+      _searchController.text = widget.initialSearch;
+      setState(() => _search = widget.initialSearch.trim().toLowerCase());
+    }
   }
 
   Future<void> _refreshVehicles() async {
