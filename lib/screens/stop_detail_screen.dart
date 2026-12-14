@@ -66,12 +66,17 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         return scheduledMinutes != null && scheduledMinutes >= nowMinutes;
       }).toList()
         ..sort((a,b) {
-          final aEpoch = data.realtimeArrivals[a.tripId];
-          final bEpoch = data.realtimeArrivals[b.tripId];
-          final aTime = aEpoch ?? ((now.year * 0) + (_minutesOfDay(a.departureTime) ?? 0)) * 60;
-          final bTime = bEpoch ?? ((now.year * 0) + (_minutesOfDay(b.departureTime) ?? 0)) * 60;
-          if (aEpoch != null && bEpoch != null) return aTime.compareTo(bTime);
-          return a.departureTime.compareTo(b.departureTime);
+          DateTime sortTime(GtfsStopTime item) {
+            final epoch = data.realtimeArrivals[item.tripId];
+            if (epoch != null) return DateTime.fromMillisecondsSinceEpoch(epoch * 1000);
+            final parts = item.departureTime.split(':').map((v) => int.tryParse(v) ?? 0).toList();
+            return DateTime(now.year, now.month, now.day).add(Duration(
+              hours: parts.isNotEmpty ? parts[0] : 0,
+              minutes: parts.length > 1 ? parts[1] : 0,
+              seconds: parts.length > 2 ? parts[2] : 0,
+            ));
+          }
+          return sortTime(a).compareTo(sortTime(b));
         });
       final upcomingRows = rows.take(30).toList();
       return Column(children: [
