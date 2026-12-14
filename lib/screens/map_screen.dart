@@ -15,13 +15,13 @@ class _MapScreenState extends State<MapScreen> {
   static const LatLng _sofiaCenter = LatLng(42.6977, 23.3219);
   final GtfsService _gtfsService = GtfsService();
   final TextEditingController _searchController = TextEditingController();
-  late Future<List<GtfsStop>> _stopsFuture;
+  late Future<List<GtfsStop>> _stopsFuture;\n  late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
   String _search = '';
 
   @override
   void initState() {
     super.initState();
-    _stopsFuture = _gtfsService.fetchStops();
+    _stopsFuture = _gtfsService.fetchStops();\n    _vehiclesFuture = _gtfsService.fetchLiveVehicles();
     _searchController.addListener(() {
       if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
     });
@@ -34,7 +34,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _reload() {
-    setState(() => _stopsFuture = _gtfsService.fetchStops());
+    setState(() {\n      _stopsFuture = _gtfsService.fetchStops();\n      _vehiclesFuture = _gtfsService.fetchLiveVehicles();\n    });
   }
 
   @override
@@ -93,6 +93,26 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ),
                     )).toList(),
+                  ),
+                  FutureBuilder<List<GtfsLiveVehicle>>(
+                    future: _vehiclesFuture,
+                    builder: (context, liveSnapshot) {
+                      final vehicles = liveSnapshot.data ?? const <GtfsLiveVehicle>[];
+                      return MarkerLayer(
+                        markers: vehicles.map((vehicle) => Marker(
+                          point: LatLng(vehicle.latitude, vehicle.longitude),
+                          width: 38,
+                          height: 38,
+                          child: Tooltip(
+                            message: 'Превозно средство в реално време'
+                                + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\\nНомер: ${vehicle.vehicleLabel}')
+                                + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\\nroute_id: ${vehicle.routeId}'),
+                            child: const Icon(Icons.directions_bus_filled_rounded,
+                              color: Color(0xFF1565C0), size: 28),
+                          ),
+                        )).toList(),
+                      );
+                    },
                   ),
                   RichAttributionWidget(
                     attributions: [
