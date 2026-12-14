@@ -85,17 +85,19 @@ class _MapScreenState extends State<MapScreen> {
                   MarkerLayer(
                     markers: filteredStops.map((stop) => Marker(
                       point: LatLng(stop.latitude, stop.longitude),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => StopDetailScreen(stop: stop),
-                      )),
                       width: 42,
                       height: 42,
-                      child: Tooltip(
+                      child: GestureDetector(
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => StopDetailScreen(stop: stop),
+                        )),
+                        child: Tooltip(
                         message: stop.stopName + (stop.stopCode == null || stop.stopCode!.isEmpty ? '' : '\nКод: ' + stop.stopCode!),
                         child: const Icon(
                           Icons.location_on_rounded,
                           color: Color(0xFF176B54),
                           size: 31,
+                        ),
                         ),
                       ),
                     )).toList(),
