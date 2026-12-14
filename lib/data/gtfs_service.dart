@@ -61,8 +61,7 @@ class GtfsService {
     const requiredNames = ['stops.txt', 'routes.txt', 'stop_times.txt', 'trips.txt'];
     for (final entry in archive.files) {
       if (entry.isFile && requiredNames.any((name) => entry.name.endsWith(name))) {
-        final bytes = entry.content;
-        if (bytes is List<int>) files[entry.name.split('/').last] = bytes;
+        files[entry.name.split('/').last] = entry.content as List<int>;
       }
     }
     for (final name in requiredNames) {
