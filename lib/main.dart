@@ -7,6 +7,7 @@ import 'services/bus_notification_service.dart';
 import 'screens/map_screen.dart';
 import 'screens/routes_screen.dart';
 import 'screens/favorites_screen.dart';
+import 'widgets/home_favorite_stops.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -159,16 +160,7 @@ class _HomeTab extends StatelessWidget {
       const SizedBox(height: 24),
       const _Header('Любими спирки'),
       const SizedBox(height: 12),
-      Container(padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE5ECE8))),
-        child: const Row(children: [
-          Icon(Icons.star_outline_rounded, color: Color(0xFF176B54)),
-          SizedBox(width: 12),
-          Expanded(child: Text('Добави спирка за бърз достъп')),
-          Icon(Icons.chevron_right_rounded),
-        ])),
+      const HomeFavoriteStops(),
       const SizedBox(height: 24),
       const _Header('Транспорт в София'),
       const SizedBox(height: 12),
