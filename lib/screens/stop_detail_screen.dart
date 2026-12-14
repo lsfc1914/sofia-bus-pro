@@ -20,6 +20,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   final _service = GtfsService();
   Timer? _arrivalRefreshTimer;
   bool _isFavorite = false;
+  bool _arrivalRefreshInProgress = false;
   @override
   void initState() {
     super.initState();
@@ -50,7 +51,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   }
 
   Future<void> _refreshArrivals() async {
-    if (!mounted) return;
+    if (!mounted || _arrivalRefreshInProgress) return;
+    _arrivalRefreshInProgress = true;
     try {
       final arrivals = await _service.fetchRealtimeArrivals(widget.stop.stopId);
       if (!mounted) return;
@@ -59,6 +61,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       });
     } catch (_) {
       // Keep the last known arrivals if the realtime feed is temporarily unavailable.
+    } finally {
+      _arrivalRefreshInProgress = false;
     }
   }
 
