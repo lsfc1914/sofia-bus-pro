@@ -71,6 +71,13 @@ class _MapScreenState extends State<MapScreen> {
                 : age.inMinutes < 3
                     ? 'Леко забавени данни'
                     : 'Остаряла позиция';
+    final freshnessColor = age == null || age.inSeconds < 0
+        ? const Color(0xFFCFD8DC)
+        : age.inSeconds <= 30
+            ? const Color(0xFFB9F6CA)
+            : age.inMinutes < 3
+                ? const Color(0xFFFFE082)
+                : const Color(0xFFFF8A80);
     final bearingText = vehicle.bearing == null
         ? null
         : '${vehicle.bearing!.round()}° (${_compassDirection(vehicle.bearing!)})';
@@ -157,7 +164,7 @@ class _MapScreenState extends State<MapScreen> {
                           decoration: BoxDecoration(color: Colors.white24,
                             borderRadius: BorderRadius.circular(20)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.circle, size: 8, color: Color(0xFFB9F6CA)),
+                            Icon(Icons.circle, size: 8, color: freshnessColor),
                             const SizedBox(width: 7),
                             Flexible(child: Text(freshness,
                               style: const TextStyle(color: Colors.white,
