@@ -32,8 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _HomeTab(openMap: () => setState(() => index = 1),
         openRoutes: () => setState(() => index = 2)),
       const MapScreen(),
-      const _InfoTab(title: 'Разписания', icon: Icons.schedule_rounded,
-        message: 'Следва да добавим линиите, часовете на тръгване и пристигане.'),
+      const RoutesScreen(),
       const _InfoTab(title: 'Любими', icon: Icons.star_rounded,
         message: 'Тук ще се показват запазените спирки и линии.'),
     ];
