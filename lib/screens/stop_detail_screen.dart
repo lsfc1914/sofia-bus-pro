@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/gtfs_stop.dart';
 import '../data/gtfs_stop_time.dart';
@@ -15,8 +16,32 @@ class StopDetailScreen extends StatefulWidget {
 class _StopDetailScreenState extends State<StopDetailScreen> {
   late Future<_StopSchedule> _future;
   final _service = GtfsService();
+  Timer? _arrivalRefreshTimer;
   @override
-  void initState() { super.initState(); _future = _load(); }
+  void initState() {
+    super.initState();
+    _future = _load();
+    _arrivalRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshArrivals());
+  }
+
+  Future<void> _refreshArrivals() async {
+    if (!mounted) return;
+    try {
+      final arrivals = await _service.fetchRealtimeArrivals(widget.stop.stopId);
+      if (!mounted) return;
+      setState(() {
+        _future = _future.then((current) => current.copyWith(realtimeArrivals: arrivals));
+      });
+    } catch (_) {
+      // Keep the last known arrivals if the realtime feed is temporarily unavailable.
+    }
+  }
+
+  @override
+  void dispose() {
+    _arrivalRefreshTimer?.cancel();
+    super.dispose();
+  }
   Future<_StopSchedule> _load() async {
     final values = await Future.wait([
       _service.fetchStopTimes(), _service.fetchTrips(), _service.fetchRoutes(),
@@ -115,6 +140,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
 }
 class _StopSchedule {
   const _StopSchedule({required this.times,required this.trips,required this.routes,required this.realtimeArrivals});
+  _StopSchedule copyWith({Map<String,int>? realtimeArrivals}) => _StopSchedule(
+    times: times, trips: trips, routes: routes,
+    realtimeArrivals: realtimeArrivals ?? this.realtimeArrivals,
+  );
   final List<GtfsStopTime> times;
   final Map<String,GtfsTrip> trips;
   final Map<String,GtfsRoute> routes;
