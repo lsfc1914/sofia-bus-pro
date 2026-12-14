@@ -38,6 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+  String _pendingSearch = '';
   Timer? _alertTimer;
   bool _checkingAlerts = false;
   final GtfsService _gtfsService = GtfsService();
@@ -98,9 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      _HomeTab(openMap: () => setState(() => index = 1),
+      _HomeTab(openMap: () => setState(() { _pendingSearch = ''; index = 1; }),
+        search: (query) => setState(() { _pendingSearch = query; index = 1; }),
         openRoutes: () => setState(() => index = 2)),
-      const MapScreen(),
+      MapScreen(initialSearch: _pendingSearch),
       const RoutesScreen(),
       const FavoritesScreen(),
     ];
@@ -125,8 +127,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeTab extends StatelessWidget {
-  const _HomeTab({required this.openMap, required this.openRoutes});
+  const _HomeTab({required this.openMap, required this.search, required this.openRoutes});
   final VoidCallback openMap;
+  final ValueChanged<String> search;
   final VoidCallback openRoutes;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -145,7 +148,7 @@ class _HomeTab extends StatelessWidget {
             Text('Накъде пътуваш?', style: TextStyle(color: Colors.white,
               fontSize: 25, fontWeight: FontWeight.bold)),
             SizedBox(height: 18),
-            _SearchBox(),
+            _SearchBox(onSearch: search, onTap: openMap),
           ])),
       const SizedBox(height: 24),
       const _Header('Бърз достъп'),
@@ -180,18 +183,53 @@ class _HomeTab extends StatelessWidget {
   );
 }
 
-class _SearchBox extends StatelessWidget {
-  const _SearchBox();
+class _SearchBox extends StatefulWidget {
+  const _SearchBox({required this.onSearch, required this.onTap});
+  final ValueChanged<String> onSearch;
+  final VoidCallback onTap;
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => widget.onSearch(_controller.text.trim());
+
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
     decoration: BoxDecoration(color: Colors.white,
       borderRadius: BorderRadius.circular(16)),
-    child: const Row(children: [
-      Icon(Icons.search_rounded, color: Color(0xFF176B54)),
-      SizedBox(width: 10),
-      Text('Спирка, линия или адрес',
-        style: TextStyle(color: Colors.black54)),
+    child: Row(children: [
+      IconButton(
+        tooltip: 'Търси на картата',
+        onPressed: _submit,
+        icon: const Icon(Icons.search_rounded, color: Color(0xFF176B54)),
+      ),
+      Expanded(child: TextField(
+        controller: _controller,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _submit(),
+        onTap: widget.onTap,
+        decoration: const InputDecoration(
+          hintText: 'Спирка, линия или адрес',
+          border: InputBorder.none,
+          isDense: true,
+        ),
+      )),
+      if (_controller.text.isNotEmpty)
+        IconButton(
+          tooltip: 'Изчисти',
+          onPressed: () => setState(() => _controller.clear()),
+          icon: const Icon(Icons.close_rounded),
+        ),
     ]),
   );
 }
