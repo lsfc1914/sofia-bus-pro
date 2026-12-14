@@ -52,6 +52,29 @@ class GtfsService {
     return vehicles;
   }
 
+  Future<Map<String, int>> fetchRealtimeArrivals(String stopId) async {
+    final response = await http.get(Uri.parse(tripUpdatesUrl)).timeout(const Duration(seconds: 25));
+    if (response.statusCode != 200) {
+      throw Exception('GTFS-RT trip updates HTTP ${response.statusCode}');
+    }
+    final feed = FeedMessage.fromBuffer(response.bodyBytes);
+    final arrivals = <String, int>{};
+    for (final entity in feed.entity) {
+      if (!entity.hasTripUpdate()) continue;
+      final update = entity.tripUpdate;
+      final tripId = update.trip.tripId;
+      if (tripId.isEmpty) continue;
+      for (final stopUpdate in update.stopTimeUpdate) {
+        if (stopUpdate.stopId != stopId) continue;
+        final event = stopUpdate.hasArrival() ? stopUpdate.arrival
+            : stopUpdate.hasDeparture() ? stopUpdate.departure : null;
+        if (event == null || !event.hasTime()) continue;
+        arrivals[tripId] = event.time.toInt();
+      }
+    }
+    return arrivals;
+  }
+
   Future<Map<String, dynamic>> fetchRealtimeSummary() async {
     final response = await http.get(Uri.parse(tripUpdatesUrl)).timeout(const Duration(seconds: 25));
     if (response.statusCode != 200) throw Exception('GTFS-RT trip updates HTTP ${response.statusCode}');
