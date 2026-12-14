@@ -1,4 +1,4 @@
-import 'package:gtfs_realtime_bindings/gtfs-realtime.pb.dart';
+import 'package:gtfs_realtime_bindings/gtfs_realtime_bindings.dart';
 import 'package:http/http.dart' as http;
 
 /// Reads Sofia Traffic's public GTFS-Realtime protobuf feeds.
