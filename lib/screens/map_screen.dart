@@ -179,7 +179,7 @@ class _MapScreenState extends State<MapScreen> {
                             size: 28,
                           ),
                         ),
-                      )).toList();
+                      ))).toList();
 
                       return MarkerClusterLayerWidget(
                         options: MarkerClusterLayerOptions(
