@@ -19,12 +19,14 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   void initState() { super.initState(); _future = _load(); }
   Future<_StopSchedule> _load() async {
     final values = await Future.wait([
-      _service.fetchStopTimes(), _service.fetchTrips(), _service.fetchRoutes()
+      _service.fetchStopTimes(), _service.fetchTrips(), _service.fetchRoutes(),
+      _service.fetchRealtimeArrivals(widget.stop.stopId).catchError((_) => <String, int>{})
     ]);
     return _StopSchedule(
       times: values[0] as List<GtfsStopTime>,
       trips: {for (final trip in values[1] as List<GtfsTrip>) trip.tripId: trip},
       routes: {for (final route in values[2] as List<GtfsRoute>) route.routeId: route},
+      realtimeArrivals: values[3] as Map<String, int>,
     );
   }
   String _time(String value) {
@@ -47,7 +49,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         ..sort((a,b) => a.departureTime.compareTo(b.departureTime));
       return Column(children: [
         Container(width: double.infinity,padding: const EdgeInsets.all(16),color: const Color(0xFFE7F0EA),
-          child: Text('Код на спирката: ${widget.stop.stopCode ?? widget.stop.stopId}\nПланови времена по GTFS',
+          child: Text('Код на спирката: ${widget.stop.stopCode ?? widget.stop.stopId}\nРеално време, когато има налични данни; иначе планово GTFS',
             style: const TextStyle(fontWeight: FontWeight.w600))),
         if (rows.isEmpty) const Expanded(child: Center(child: Text('Няма времена за тази спирка в GTFS.')))
         else Expanded(child: ListView.separated(itemCount: rows.length,
@@ -59,10 +61,19 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
             Color color=const Color(0xFF176B54);
             final hex=route?.color;
             if(hex!=null && RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(hex)) color=Color(int.parse('FF$hex',radix:16));
+            final realtimeEpoch = data.realtimeArrivals[row.tripId];
+            final realtimeAt = realtimeEpoch == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(realtimeEpoch * 1000);
+            final minutes = realtimeAt == null ? null : realtimeAt.difference(DateTime.now()).inMinutes;
+            final isRealtime = realtimeAt != null;
+            final arrivalLabel = isRealtime
+                ? (minutes! <= 0 ? 'Сега' : 'след $minutes мин.')
+                : _time(row.departureTime);
             return ListTile(
               leading: CircleAvatar(backgroundColor:color,child:Text(line,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))),
-              title: Text(_time(row.departureTime),style:const TextStyle(fontWeight:FontWeight.bold)),
-              subtitle: Text('${route?.modeName ?? 'Транспорт'}${destination==null||destination.isEmpty?'':' • Посока: $destination'}'),
+              title: Text(arrivalLabel,style:const TextStyle(fontWeight:FontWeight.bold)),
+              subtitle: Text('${route?.modeName ?? 'Транспорт'}${destination==null||destination.isEmpty?'':' • Посока: $destination'}${isRealtime ? ' • В реално време' : ' • По разписание'}'),
               trailing: Text(line,style:const TextStyle(fontWeight:FontWeight.w700)),
             );
           })),
@@ -71,8 +82,9 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   );
 }
 class _StopSchedule {
-  const _StopSchedule({required this.times,required this.trips,required this.routes});
+  const _StopSchedule({required this.times,required this.trips,required this.routes,required this.realtimeArrivals});
   final List<GtfsStopTime> times;
   final Map<String,GtfsTrip> trips;
   final Map<String,GtfsRoute> routes;
+  final Map<String,int> realtimeArrivals;
 }
