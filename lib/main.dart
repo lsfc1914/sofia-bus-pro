@@ -141,9 +141,9 @@ class _HomeTab extends StatelessWidget {
       Container(padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(color: const Color(0xFF176B54),
           borderRadius: BorderRadius.circular(24)),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Здравей! 👋', style: TextStyle(color: Colors.white70)),
+            const Text('Здравей! 👋', style: TextStyle(color: Colors.white70)),
             SizedBox(height: 8),
             Text('Накъде пътуваш?', style: TextStyle(color: Colors.white,
               fontSize: 25, fontWeight: FontWeight.bold)),
