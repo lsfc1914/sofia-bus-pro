@@ -8,12 +8,15 @@ import 'gtfs_stop_time.dart';
 import 'gtfs_trip.dart';
 
 class GtfsLiveVehicle {
-  const GtfsLiveVehicle({required this.latitude, required this.longitude, this.routeId, this.tripId, this.vehicleLabel, this.timestamp});
+  const GtfsLiveVehicle({required this.latitude, required this.longitude, this.routeId, this.tripId, this.vehicleLabel, this.vehicleId, this.bearing, this.speed, this.timestamp});
   final double latitude;
   final double longitude;
   final String? routeId;
   final String? tripId;
   final String? vehicleLabel;
+  final String? vehicleId;
+  final double? bearing;
+  final double? speed;
   final int? timestamp;
 }
 
@@ -40,6 +43,9 @@ class GtfsService {
         routeId: vehicle.hasTrip() ? vehicle.trip.routeId : null,
         tripId: vehicle.hasTrip() ? vehicle.trip.tripId : null,
         vehicleLabel: vehicle.hasVehicle() ? vehicle.vehicle.label : null,
+        vehicleId: vehicle.hasVehicle() ? vehicle.vehicle.id : null,
+        bearing: vehicle.position.hasBearing() ? vehicle.position.bearing : null,
+        speed: vehicle.position.hasSpeed() ? vehicle.position.speed : null,
         timestamp: vehicle.hasTimestamp() ? vehicle.timestamp.toInt() : null,
       ));
     }
