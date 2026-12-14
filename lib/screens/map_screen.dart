@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
@@ -20,19 +21,27 @@ class _MapScreenState extends State<MapScreen> {
   late Future<List<GtfsStop>> _stopsFuture;
   late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
   String _search = '';
+  Timer? _vehicleRefreshTimer;
 
   @override
   void initState() {
     super.initState();
     _stopsFuture = _gtfsService.fetchStops();
     _vehiclesFuture = _gtfsService.fetchLiveVehicles();
+    _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshVehicles());
     _searchController.addListener(() {
       if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
     });
   }
 
+  void _refreshVehicles() {
+    if (!mounted) return;
+    setState(() => _vehiclesFuture = _gtfsService.fetchLiveVehicles());
+  }
+
   @override
   void dispose() {
+    _vehicleRefreshTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
