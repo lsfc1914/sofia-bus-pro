@@ -140,6 +140,17 @@ class _MapScreenState extends State<MapScreen> {
                           style: const TextStyle(color: Colors.white,
                             fontSize: 26, fontWeight: FontWeight.w800),
                           softWrap: true),
+                        if (vehicle.routeId?.trim().isNotEmpty == true) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                            decoration: BoxDecoration(color: Colors.white24,
+                              borderRadius: BorderRadius.circular(12)),
+                            child: Text('ЛИНИЯ ${vehicle.routeId!.trim()}',
+                              style: const TextStyle(color: Colors.white,
+                                fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -161,7 +172,6 @@ class _MapScreenState extends State<MapScreen> {
                     decoration: BoxDecoration(color: Colors.white,
                       borderRadius: BorderRadius.circular(20)),
                     child: Column(children: [
-                      _vehicleInfoRow('ID на линия', vehicle.routeId),
                       _vehicleInfoRow('ID на курс', vehicle.tripId),
                       if (vehicle.vehicleLabel?.trim().isNotEmpty == true &&
                           vehicle.vehicleId?.trim().isNotEmpty == true &&
