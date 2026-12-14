@@ -52,6 +52,22 @@ class _MapScreenState extends State<MapScreen> {
     final timeText = updatedAt == null
         ? 'Няма времеви печат'
         : '${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')}:${updatedAt.second.toString().padLeft(2, '0')}';
+    final age = updatedAt == null ? null : DateTime.now().difference(updatedAt);
+    final freshness = age == null
+        ? 'Неизвестен статус'
+        : age.inSeconds < 0
+            ? 'Часовникът на източника е неточен'
+            : age.inSeconds <= 30
+                ? 'Актуална позиция'
+                : age.inMinutes < 3
+                    ? 'Леко забавени данни'
+                    : 'Остаряла позиция';
+    final bearingText = vehicle.bearing == null
+        ? null
+        : '${vehicle.bearing!.round()}° (${_compassDirection(vehicle.bearing!)})';
+    final speedText = vehicle.speed == null
+        ? null
+        : '${(vehicle.speed! * 3.6).toStringAsFixed(1)} km/h';
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -72,10 +88,15 @@ class _MapScreenState extends State<MapScreen> {
                 IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded)),
               ]),
               const SizedBox(height: 12),
+              _vehicleInfoRow('Статус на позицията', freshness),
               _vehicleInfoRow('Номер на превозното средство', vehicle.vehicleLabel),
+              _vehicleInfoRow('Вътрешен ID на превозното средство', vehicle.vehicleId),
               _vehicleInfoRow('ID на линия', vehicle.routeId),
               _vehicleInfoRow('ID на курс', vehicle.tripId),
+              _vehicleInfoRow('Посока на движение', bearingText),
+              _vehicleInfoRow('Скорост', speedText),
               _vehicleInfoRow('Последна актуализация', timeText),
+              _vehicleInfoRow('Данните са на възраст', age == null ? null : age.inSeconds < 0 ? 'неизвестна' : '${age.inSeconds} сек.'),
               const SizedBox(height: 12),
               const Text(
                 'Позицията е получена от потока на градския транспорт в реално време. Някои данни може да не се предоставят за всяко превозно средство.',
@@ -86,6 +107,12 @@ class _MapScreenState extends State<MapScreen> {
         ),
       ),
     );
+  }
+
+  String _compassDirection(double bearing) {
+    const directions = ['С', 'СИ', 'И', 'ЮИ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+    final normalized = (bearing % 360 + 360) % 360;
+    return directions[((normalized + 22.5) ~/ 45) % 8];
   }
 
   Widget _vehicleInfoRow(String label, String? value) {
