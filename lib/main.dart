@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'screens/map_screen.dart';\nimport 'screens/routes_screen.dart';
+import 'screens/map_screen.dart';
+import 'screens/routes_screen.dart';
 
 void main() => runApp(const SofiaBusProApp());
 
