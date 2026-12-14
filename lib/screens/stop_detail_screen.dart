@@ -163,9 +163,27 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
             final arrivalLabel = isRealtime
                 ? (minutes! <= 0 ? 'Сега' : 'след $minutes мин.')
                 : _time(row.departureTime);
+            final arrivalColor = isRealtime && minutes != null
+                ? (minutes <= 2
+                    ? const Color(0xFF2E7D32)
+                    : minutes <= 5
+                        ? const Color(0xFFEF6C00)
+                        : const Color(0xFF1565C0))
+                : const Color(0xFF546E7A);
+            final arrivalBackground = isRealtime && minutes != null
+                ? (minutes <= 2
+                    ? const Color(0xFFE8F5E9)
+                    : minutes <= 5
+                        ? const Color(0xFFFFF3E0)
+                        : const Color(0xFFE3F2FD))
+                : const Color(0xFFF1F3F4);
             return ListTile(
               leading: CircleAvatar(backgroundColor:color,child:Text(line,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))),
-              title: Text(arrivalLabel,style:const TextStyle(fontWeight:FontWeight.bold)),
+              title: Align(alignment: Alignment.centerLeft, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: arrivalBackground,
+                  borderRadius: BorderRadius.circular(10)),
+                child: Text(arrivalLabel,style:TextStyle(fontWeight:FontWeight.w800,color:arrivalColor)))),
               subtitle: Text('${route?.modeName ?? 'Транспорт'}${destination==null||destination.isEmpty?'':' • Посока: $destination'}${isRealtime ? ' • В реално време' : ' • По разписание'}'),
               trailing: Text(line,style:const TextStyle(fontWeight:FontWeight.w700)),
             );
