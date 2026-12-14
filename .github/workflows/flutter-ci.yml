@@ -49,6 +49,11 @@ jobs:
       - name: Generate complete Android platform scaffold
         run: flutter create --platforms=android --project-name=sofia_bus_pro --org=com.example --overwrite .
 
+      - name: Restore app source and dependencies
+        run: |
+          git restore --source=HEAD -- lib pubspec.yaml test
+          flutter pub get
+
       - name: Build Android debug APK
         run: flutter build apk --debug --verbose
 
