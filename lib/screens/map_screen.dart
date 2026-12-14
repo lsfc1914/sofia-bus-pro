@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../data/gtfs_service.dart';
-import '../data/gtfs_stop.dart';
+import '../data/gtfs_stop.dart';\nimport 'stop_detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
