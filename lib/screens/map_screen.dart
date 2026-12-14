@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../data/gtfs_service.dart';
-import '../data/gtfs_stop.dart';\nimport 'stop_detail_screen.dart';
+import '../data/gtfs_stop.dart';
+import 'stop_detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -15,13 +16,15 @@ class _MapScreenState extends State<MapScreen> {
   static const LatLng _sofiaCenter = LatLng(42.6977, 23.3219);
   final GtfsService _gtfsService = GtfsService();
   final TextEditingController _searchController = TextEditingController();
-  late Future<List<GtfsStop>> _stopsFuture;\n  late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
+  late Future<List<GtfsStop>> _stopsFuture;
+  late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
   String _search = '';
 
   @override
   void initState() {
     super.initState();
-    _stopsFuture = _gtfsService.fetchStops();\n    _vehiclesFuture = _gtfsService.fetchLiveVehicles();
+    _stopsFuture = _gtfsService.fetchStops();
+    _vehiclesFuture = _gtfsService.fetchLiveVehicles();
     _searchController.addListener(() {
       if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
     });
@@ -34,7 +37,10 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _reload() {
-    setState(() {\n      _stopsFuture = _gtfsService.fetchStops();\n      _vehiclesFuture = _gtfsService.fetchLiveVehicles();\n    });
+    setState(() {
+      _stopsFuture = _gtfsService.fetchStops();
+      _vehiclesFuture = _gtfsService.fetchLiveVehicles();
+    });
   }
 
   @override
@@ -105,8 +111,8 @@ class _MapScreenState extends State<MapScreen> {
                           height: 38,
                           child: Tooltip(
                             message: 'Превозно средство в реално време'
-                                + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\\nНомер: ${vehicle.vehicleLabel}')
-                                + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\\nroute_id: ${vehicle.routeId}'),
+                                + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\nНомер: ${vehicle.vehicleLabel}')
+                                + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\nroute_id: ${vehicle.routeId}'),
                             child: const Icon(Icons.directions_bus_filled_rounded,
                               color: Color(0xFF1565C0), size: 28),
                           ),
