@@ -44,6 +44,14 @@ class FavoritesStore {
     final last = prefs.getInt('alert_' + key) ?? 0;
     return DateTime.now().millisecondsSinceEpoch - last > 10 * 60 * 1000;
   }
+  static Future<double?> previousDistance(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getDouble('distance_' + key);
+  }
+  static Future<void> saveDistance(String key, double meters) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('distance_' + key, meters);
+  }
   static Future<void> markAlerted(String key) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('alert_' + key, DateTime.now().millisecondsSinceEpoch);
