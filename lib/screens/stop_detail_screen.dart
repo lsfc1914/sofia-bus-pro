@@ -29,6 +29,15 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       realtimeArrivals: values[3] as Map<String, int>,
     );
   }
+  int? _minutesOfDay(String value) {
+    final parts = value.split(':');
+    if (parts.length != 3) return null;
+    final hours = int.tryParse(parts[0]);
+    final minutes = int.tryParse(parts[1]);
+    if (hours == null || minutes == null) return null;
+    return hours * 60 + minutes;
+  }
+
   String _time(String value) {
     final parts = value.split(':');
     if (parts.length != 3) return value;
@@ -45,17 +54,35 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
         child: Text('Не успях да заредя разписанието. Провери интернет.\n${snapshot.error}',textAlign: TextAlign.center)));
       final data = snapshot.data!;
-      final rows = data.times.where((t) => t.stopId == widget.stop.stopId).toList()
-        ..sort((a,b) => a.departureTime.compareTo(b.departureTime));
+      final now = DateTime.now();
+      final nowMinutes = now.hour * 60 + now.minute;
+      final rows = data.times.where((t) {
+        if (t.stopId != widget.stop.stopId) return false;
+        final realtimeEpoch = data.realtimeArrivals[t.tripId];
+        if (realtimeEpoch != null) {
+          return DateTime.fromMillisecondsSinceEpoch(realtimeEpoch * 1000).isAfter(now.subtract(const Duration(minutes: 1)));
+        }
+        final scheduledMinutes = _minutesOfDay(t.departureTime);
+        return scheduledMinutes != null && scheduledMinutes >= nowMinutes;
+      }).toList()
+        ..sort((a,b) {
+          final aEpoch = data.realtimeArrivals[a.tripId];
+          final bEpoch = data.realtimeArrivals[b.tripId];
+          final aTime = aEpoch ?? ((now.year * 0) + (_minutesOfDay(a.departureTime) ?? 0)) * 60;
+          final bTime = bEpoch ?? ((now.year * 0) + (_minutesOfDay(b.departureTime) ?? 0)) * 60;
+          if (aEpoch != null && bEpoch != null) return aTime.compareTo(bTime);
+          return a.departureTime.compareTo(b.departureTime);
+        });
+      final upcomingRows = rows.take(30).toList();
       return Column(children: [
         Container(width: double.infinity,padding: const EdgeInsets.all(16),color: const Color(0xFFE7F0EA),
           child: Text('Код на спирката: ${widget.stop.stopCode ?? widget.stop.stopId}\nРеално време, когато има налични данни; иначе планово GTFS',
             style: const TextStyle(fontWeight: FontWeight.w600))),
-        if (rows.isEmpty) const Expanded(child: Center(child: Text('Няма времена за тази спирка в GTFS.')))
-        else Expanded(child: ListView.separated(itemCount: rows.length,
+        if (upcomingRows.isEmpty) const Expanded(child: Center(child: Text('Няма времена за тази спирка в GTFS.')))
+        else Expanded(child: ListView.separated(itemCount: upcomingRows.length,
           separatorBuilder: (_, __) => const Divider(height: 1),
           itemBuilder: (context,index) {
-            final row=rows[index]; final trip=data.trips[row.tripId]; final route=trip==null?null:data.routes[trip.routeId];
+            final row=upcomingRows[index]; final trip=data.trips[row.tripId]; final route=trip==null?null:data.routes[trip.routeId];
             final line=(route?.shortName.isNotEmpty==true)?route!.shortName:(route?.longName.isNotEmpty==true?route!.longName:'Курс');
             final destination=(trip?.headsign?.isNotEmpty==true)?trip!.headsign:row.headsign;
             Color color=const Color(0xFF176B54);
@@ -65,7 +92,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
             final realtimeAt = realtimeEpoch == null
                 ? null
                 : DateTime.fromMillisecondsSinceEpoch(realtimeEpoch * 1000);
-            final minutes = realtimeAt == null ? null : realtimeAt.difference(DateTime.now()).inMinutes;
+            final minutes = realtimeAt == null ? null : (realtimeAt.difference(DateTime.now()).inSeconds / 60).ceil();
             final isRealtime = realtimeAt != null;
             final arrivalLabel = isRealtime
                 ? (minutes! <= 0 ? 'Сега' : 'след $minutes мин.')
