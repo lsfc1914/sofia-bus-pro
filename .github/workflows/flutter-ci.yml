@@ -54,6 +54,29 @@ jobs:
           git restore --source=HEAD -- lib pubspec.yaml test
           flutter pub get
 
+      - name: Configure Android notification desugaring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          text = path.read_text()
+          text = text.replace(
+              "compileOptions {",
+              "compileOptions {\n        coreLibraryDesugaringEnabled true",
+              1
+          )
+          if "coreLibraryDesugaringEnabled true" not in text:
+              raise SystemExit("Could not enable core library desugaring")
+          if "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'" not in text:
+              text = text.replace(
+                  "flutter { source '../..' }",
+                  "dependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n}\\n\\nflutter { source '../..' }"
+              )
+              text = text.replace("\\n", "\\n")
+          path.write_text(text)
+          print(text)
+          PY
+
       - name: Build Android debug APK
         run: flutter build apk --debug --verbose
 
