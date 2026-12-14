@@ -163,7 +163,10 @@ class _MapScreenState extends State<MapScreen> {
                     child: Column(children: [
                       _vehicleInfoRow('ID на линия', vehicle.routeId),
                       _vehicleInfoRow('ID на курс', vehicle.tripId),
-                      _vehicleInfoRow('Вътрешен ID', vehicle.vehicleId),
+                      if (vehicle.vehicleLabel?.trim().isNotEmpty == true &&
+                          vehicle.vehicleId?.trim().isNotEmpty == true &&
+                          vehicle.vehicleId!.trim() != prominentId)
+                        _vehicleInfoRow('Вътрешен ID', vehicle.vehicleId),
                       _vehicleInfoRow('Посока', bearingText),
                       _vehicleInfoRow('Скорост', speedText),
                       _vehicleInfoRow('Последна актуализация', timeText),
