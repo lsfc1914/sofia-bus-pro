@@ -188,25 +188,6 @@ class _HomeTab extends StatelessWidget {
   );
 }
 
-class _InfoTab extends StatelessWidget {
-  const _InfoTab({required this.title, required this.icon,
-    required this.message});
-  final String title;
-  final IconData icon;
-  final String message;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Center(child: Padding(padding: const EdgeInsets.all(24),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 56, color: const Color(0xFF176B54)),
-        const SizedBox(height: 16),
-        Text(message, textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17)),
-      ]))),
-  );
-}
-
 class _SearchBox extends StatelessWidget {
   const _SearchBox();
   @override
