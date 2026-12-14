@@ -1,72 +1,78 @@
 import 'package:flutter/material.dart';
 import '../data/gtfs_stop.dart';
 import '../data/gtfs_stop_time.dart';
+import '../data/gtfs_trip.dart';
+import '../data/gtfs_route.dart';
 import '../data/gtfs_service.dart';
 
 class StopDetailScreen extends StatefulWidget {
   const StopDetailScreen({super.key, required this.stop});
   final GtfsStop stop;
-
   @override
   State<StopDetailScreen> createState() => _StopDetailScreenState();
 }
 
 class _StopDetailScreenState extends State<StopDetailScreen> {
-  late Future<List<GtfsStopTime>> _future;
-
+  late Future<_StopSchedule> _future;
+  final _service = GtfsService();
   @override
-  void initState() {
-    super.initState();
-    _future = GtfsService().fetchStopTimes();
+  void initState() { super.initState(); _future = _load(); }
+  Future<_StopSchedule> _load() async {
+    final values = await Future.wait([
+      _service.fetchStopTimes(), _service.fetchTrips(), _service.fetchRoutes()
+    ]);
+    return _StopSchedule(
+      times: values[0] as List<GtfsStopTime>,
+      trips: {for (final trip in values[1] as List<GtfsTrip>) trip.tripId: trip},
+      routes: {for (final route in values[2] as List<GtfsRoute>) route.routeId: route},
+    );
   }
-
-  String _displayTime(String value) {
+  String _time(String value) {
     final parts = value.split(':');
     if (parts.length != 3) return value;
     return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
   }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.stop.stopName),
       backgroundColor: const Color(0xFF176B54), foregroundColor: Colors.white,
-      actions: [IconButton(onPressed: () => setState(() => _future = GtfsService().fetchStopTimes()),
+      actions: [IconButton(onPressed: () => setState(() => _future = _load()),
         icon: const Icon(Icons.refresh_rounded))]),
-    body: FutureBuilder<List<GtfsStopTime>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Padding(padding: const EdgeInsets.all(24),
-            child: Text('Не успях да заредя разписанието. Провери интернет.\n${snapshot.error}',
-              textAlign: TextAlign.center)));
-        }
-        final rows = (snapshot.data ?? const <GtfsStopTime>[])
-          .where((time) => time.stopId == widget.stop.stopId).toList()
-          ..sort((a,b) => a.departureTime.compareTo(b.departureTime));
-        return Column(children: [
-          Container(width: double.infinity, padding: const EdgeInsets.all(16),
-            color: const Color(0xFFE7F0EA),
-            child: Text('Код на спирката: ${widget.stop.stopCode ?? widget.stop.stopId}\n'
-              'Разписани времена от GTFS (планови)', style: const TextStyle(fontWeight: FontWeight.w600))),
-          if (rows.isEmpty) const Expanded(child: Center(child: Text('Няма времена за тази спирка в изтегления GTFS архив.')))
-          else Expanded(child: ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final row = rows[index];
-              return ListTile(
-                leading: CircleAvatar(backgroundColor: const Color(0xFF176B54),
-                  child: Text((index + 1).toString(), style: const TextStyle(color: Colors.white))),
-                title: Text(_displayTime(row.departureTime), style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Линия/курс: ${row.tripId}${row.headsign == null || row.headsign!.isEmpty ? '' : '\nПосока: ${row.headsign}'}'),
-              );
-            },
-          )),
-        ]);
-      },
-    ),
+    body: FutureBuilder<_StopSchedule>(future: _future, builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
+        child: Text('Не успях да заредя разписанието. Провери интернет.\n${snapshot.error}',textAlign: TextAlign.center)));
+      final data = snapshot.data!;
+      final rows = data.times.where((t) => t.stopId == widget.stop.stopId).toList()
+        ..sort((a,b) => a.departureTime.compareTo(b.departureTime));
+      return Column(children: [
+        Container(width: double.infinity,padding: const EdgeInsets.all(16),color: const Color(0xFFE7F0EA),
+          child: Text('Код на спирката: ${widget.stop.stopCode ?? widget.stop.stopId}\nПланови времена по GTFS',
+            style: const TextStyle(fontWeight: FontWeight.w600))),
+        if (rows.isEmpty) const Expanded(child: Center(child: Text('Няма времена за тази спирка в GTFS.')))
+        else Expanded(child: ListView.separated(itemCount: rows.length,
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context,index) {
+            final row=rows[index]; final trip=data.trips[row.tripId]; final route=trip==null?null:data.routes[trip.routeId];
+            final line=(route?.shortName.isNotEmpty==true)?route!.shortName:(route?.longName.isNotEmpty==true?route!.longName:'Курс');
+            final destination=(trip?.headsign?.isNotEmpty==true)?trip!.headsign:row.headsign;
+            Color color=const Color(0xFF176B54);
+            final hex=route?.color;
+            if(hex!=null && RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(hex)) color=Color(int.parse('FF$hex',radix:16));
+            return ListTile(
+              leading: CircleAvatar(backgroundColor:color,child:Text(line,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))),
+              title: Text(_time(row.departureTime),style:const TextStyle(fontWeight:FontWeight.bold)),
+              subtitle: Text('${route?.modeName ?? 'Транспорт'}${destination==null||destination.isEmpty?'':' • Посока: $destination'}'),
+              trailing: Text(line,style:const TextStyle(fontWeight:FontWeight.w700)),
+            );
+          })),
+      ]);
+    }),
   );
+}
+class _StopSchedule {
+  const _StopSchedule({required this.times,required this.trips,required this.routes});
+  final List<GtfsStopTime> times;
+  final Map<String,GtfsTrip> trips;
+  final Map<String,GtfsRoute> routes;
 }
