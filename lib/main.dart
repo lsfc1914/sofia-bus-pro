@@ -1,8 +1,18 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'data/favorites_store.dart';
+import 'data/gtfs_service.dart';
+import 'services/bus_notification_service.dart';
 import 'screens/map_screen.dart';
 import 'screens/routes_screen.dart';
+import 'screens/favorites_screen.dart';
 
-void main() => runApp(const SofiaBusProApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await BusNotificationService.instance.initialize();
+  runApp(const SofiaBusProApp());
+}
 
 class SofiaBusProApp extends StatelessWidget {
   const SofiaBusProApp({super.key});
@@ -27,6 +37,60 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+  Timer? _alertTimer;
+  bool _checkingAlerts = false;
+  final GtfsService _gtfsService = GtfsService();
+
+  @override
+  void initState() {
+    super.initState();
+    _alertTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkFavoriteStopAlerts());
+  }
+
+  @override
+  void dispose() {
+    _alertTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkFavoriteStopAlerts() async {
+    if (_checkingAlerts) return;
+    _checkingAlerts = true;
+    try {
+      final favorites = await FavoritesStore.load();
+      if (favorites.isEmpty) return;
+      final vehicles = await _gtfsService.fetchLiveVehicles();
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      for (final stop in favorites) {
+        for (final vehicle in vehicles) {
+          if (vehicle.timestamp == null || now - vehicle.timestamp! > 180) continue;
+          final dLat = (vehicle.latitude - stop.latitude) * math.pi / 180;
+          final dLon = (vehicle.longitude - stop.longitude) * math.pi / 180;
+          final lat1 = stop.latitude * math.pi / 180;
+          final lat2 = vehicle.latitude * math.pi / 180;
+          final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+              math.cos(lat1) * math.cos(lat2) *
+              math.sin(dLon / 2) * math.sin(dLon / 2);
+          final distance = 6371000 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+          if (distance > 300) continue;
+          final vehicleKey = vehicle.vehicleId ?? vehicle.tripId ?? vehicle.routeId ?? 'vehicle';
+          final alertKey = stop.stopId + '_' + vehicleKey;
+          if (!await FavoritesStore.canAlert(alertKey)) continue;
+          await FavoritesStore.markAlerted(alertKey);
+          await BusNotificationService.instance.showApproaching(
+            id: alertKey.hashCode & 0x7fffffff,
+            line: vehicle.routeId ?? 'градски транспорт',
+            stopName: stop.stopName,
+            distanceMeters: distance.round(),
+          );
+        }
+      }
+    } catch (_) {
+      // Retry on the next cycle if the realtime feed is unavailable.
+    } finally {
+      _checkingAlerts = false;
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
@@ -34,8 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
         openRoutes: () => setState(() => index = 2)),
       const MapScreen(),
       const RoutesScreen(),
-      const _InfoTab(title: 'Любими', icon: Icons.star_rounded,
-        message: 'Тук ще се показват запазените спирки и линии.'),
+      const FavoritesScreen(),
     ];
     return Scaffold(
       body: IndexedStack(index: index, children: pages),
