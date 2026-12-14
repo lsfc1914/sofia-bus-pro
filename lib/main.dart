@@ -72,9 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
               math.cos(lat1) * math.cos(lat2) *
               math.sin(dLon / 2) * math.sin(dLon / 2);
           final distance = 6371000 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
-          if (distance > 300) continue;
           final vehicleKey = vehicle.vehicleId ?? vehicle.tripId ?? vehicle.routeId ?? 'vehicle';
           final alertKey = stop.stopId + '_' + vehicleKey;
+          final previousDistance = await FavoritesStore.previousDistance(alertKey);
+          await FavoritesStore.saveDistance(alertKey, distance);
+          if (distance > 300) continue;
+          if (previousDistance != null && distance > previousDistance - 15) continue;
           if (!await FavoritesStore.canAlert(alertKey)) continue;
           await FavoritesStore.markAlerted(alertKey);
           await BusNotificationService.instance.showApproaching(
