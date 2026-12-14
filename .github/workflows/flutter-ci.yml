@@ -46,8 +46,11 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Generate complete Android platform scaffold
+        run: flutter create --platforms=android --project-name=sofia_bus_pro --org=com.example --overwrite .
+
       - name: Build Android debug APK
-        run: flutter build apk --debug --android-skip-build-dependency-validation --verbose
+        run: flutter build apk --debug --verbose
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
