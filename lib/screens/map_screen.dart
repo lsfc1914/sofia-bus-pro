@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
 import '../data/gtfs_service.dart';
 import '../data/gtfs_stop.dart';
@@ -106,19 +107,55 @@ class _MapScreenState extends State<MapScreen> {
                     future: _vehiclesFuture,
                     builder: (context, liveSnapshot) {
                       final vehicles = liveSnapshot.data ?? const <GtfsLiveVehicle>[];
-                      return MarkerLayer(
-                        markers: vehicles.map((vehicle) => Marker(
-                          point: LatLng(vehicle.latitude, vehicle.longitude),
-                          width: 38,
-                          height: 38,
-                          child: Tooltip(
-                            message: 'Превозно средство в реално време'
-                                + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\nНомер: ${vehicle.vehicleLabel}')
-                                + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\nroute_id: ${vehicle.routeId}'),
-                            child: const Icon(Icons.directions_bus_filled_rounded,
-                              color: Color(0xFF1565C0), size: 28),
+                      final vehicleMarkers = vehicles.map((vehicle) => Marker(
+                        point: LatLng(vehicle.latitude, vehicle.longitude),
+                        width: 38,
+                        height: 38,
+                        child: Tooltip(
+                          message: 'Превозно средство в реално време'
+                              + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\nНомер: ${vehicle.vehicleLabel}')
+                              + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\nЛиния: ${vehicle.routeId}'),
+                          child: const Icon(
+                            Icons.directions_bus_filled_rounded,
+                            color: Color(0xFF1565C0),
+                            size: 28,
                           ),
-                        )).toList(),
+                        ),
+                      )).toList();
+
+                      return MarkerClusterLayerWidget(
+                        options: MarkerClusterLayerOptions(
+                          markers: vehicleMarkers,
+                          maxClusterRadius: 64,
+                          disableClusteringAtZoom: 17,
+                          size: const Size(48, 48),
+                          zoomToBoundsOnClick: true,
+                          builder: (context, clusteredMarkers) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0D5DB8),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2.5),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x33000000),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                clusteredMarkers.length.toString(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       );
                     },
                   ),
