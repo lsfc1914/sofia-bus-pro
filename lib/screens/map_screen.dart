@@ -14,12 +14,23 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   static const LatLng _sofiaCenter = LatLng(42.6977, 23.3219);
   final GtfsService _gtfsService = GtfsService();
+  final TextEditingController _searchController = TextEditingController();
   late Future<List<GtfsStop>> _stopsFuture;
+  String _search = '';
 
   @override
   void initState() {
     super.initState();
     _stopsFuture = _gtfsService.fetchStops();
+    _searchController.addListener(() {
+      if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _reload() {
@@ -45,6 +56,12 @@ class _MapScreenState extends State<MapScreen> {
         future: _stopsFuture,
         builder: (context, snapshot) {
           final stops = snapshot.data ?? const <GtfsStop>[];
+          final filteredStops = _search.isEmpty
+              ? stops
+              : stops.where((stop) =>
+                  stop.stopName.toLowerCase().contains(_search) ||
+                  (stop.stopCode?.toLowerCase().contains(_search) ?? false) ||
+                  stop.stopId.toLowerCase().contains(_search)).toList();
           return Stack(
             children: [
               FlutterMap(
@@ -60,16 +77,16 @@ class _MapScreenState extends State<MapScreen> {
                     userAgentPackageName: 'com.lsfc1914.sofia_bus_pro',
                   ),
                   MarkerLayer(
-                    markers: stops.map((stop) => Marker(
+                    markers: filteredStops.map((stop) => Marker(
                       point: LatLng(stop.latitude, stop.longitude),
-                      width: 38,
-                      height: 38,
+                      width: 42,
+                      height: 42,
                       child: Tooltip(
-                        message: stop.stopName,
+                        message: stop.stopName + (stop.stopCode == null || stop.stopCode!.isEmpty ? '' : '\nКод: ' + stop.stopCode!),
                         child: const Icon(
-                          Icons.directions_bus_rounded,
+                          Icons.location_on_rounded,
                           color: Color(0xFF176B54),
-                          size: 25,
+                          size: 31,
                         ),
                       ),
                     )).toList(),
@@ -81,20 +98,49 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ],
               ),
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 12,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(14),
+                  color: Colors.white,
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Търси спирка, код или име…',
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF176B54)),
+                      suffixIcon: _search.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Изчисти търсенето',
+                              onPressed: _searchController.clear,
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    ),
+                  ),
+                ),
+              ),
               if (snapshot.connectionState == ConnectionState.waiting)
                 const Align(
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(),
                 ),
               if (snapshot.hasError)
-                Align(
-                  alignment: Alignment.topCenter,
+                Positioned(
+                  top: 76,
+                  left: 12,
+                  right: 12,
                   child: Material(
                     color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        'Не успях да заредя спирките. Провери интернет и натисни обновяване. (${snapshot.error})',
+                        'Не успях да заредя спирките. Провери интернет и натисни обновяване. (' + snapshot.error.toString() + ')',
                         style: const TextStyle(color: Colors.red),
                       ),
                     ),
@@ -107,7 +153,9 @@ class _MapScreenState extends State<MapScreen> {
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Text('Заредени спирки: ${stops.length}'),
+                      child: Text(_search.isEmpty
+                          ? 'Заредени спирки: ' + stops.length.toString()
+                          : 'Намерени спирки: ' + filteredStops.length.toString()),
                     ),
                   ),
                 ),
