@@ -3,7 +3,8 @@ import 'package:archive/archive.dart';
 import 'package:http/http.dart' as http;
 import 'gtfs_route.dart';
 import 'gtfs_stop.dart';
-import 'gtfs_stop_time.dart';\nimport 'gtfs_trip.dart';
+import 'gtfs_stop_time.dart';
+import 'gtfs_trip.dart';
 
 class GtfsService {
   static const feedUrl = 'https://gtfs.sofiatraffic.bg/api/v1/static';
@@ -15,14 +16,15 @@ class GtfsService {
     }
     final archive = ZipDecoder().decodeBytes(response.bodyBytes);
     final files = <String, List<int>>{};
+    const requiredNames = ['stops.txt', 'routes.txt', 'stop_times.txt', 'trips.txt'];
     for (final entry in archive.files) {
-      if (entry.isFile && ['stops.txt', 'routes.txt', 'stop_times.txt', 'trips.txt'].any((name) => entry.name.endsWith(name))) {
+      if (entry.isFile && requiredNames.any((name) => entry.name.endsWith(name))) {
         final bytes = entry.content;
         if (bytes is List<int>) files[entry.name.split('/').last] = bytes;
       }
     }
-    for (final requiredFile in ['stops.txt', 'routes.txt', 'stop_times.txt', 'trips.txt']) {
-      if (!files.containsKey(requiredFile)) throw FormatException('GTFS archive missing $requiredFile');
+    for (final name in requiredNames) {
+      if (!files.containsKey(name)) throw FormatException('GTFS archive missing $name');
     }
     return files;
   }
@@ -42,12 +44,18 @@ class GtfsService {
     return GtfsStopTime.parseCsv(utf8.decode(files['stop_times.txt']!, allowMalformed: true));
   }
 
+  Future<List<GtfsTrip>> fetchTrips() async {
+    final files = await _downloadTxtFiles();
+    return GtfsTrip.parseCsv(utf8.decode(files['trips.txt']!, allowMalformed: true));
+  }
+
   Future<Map<String, dynamic>> fetchNetwork() async {
     final files = await _downloadTxtFiles();
     return {
       'stops': GtfsStop.parseStopsCsv(utf8.decode(files['stops.txt']!, allowMalformed: true)),
       'routes': GtfsRoute.parseRoutesCsv(utf8.decode(files['routes.txt']!, allowMalformed: true)),
-      'stopTimes': GtfsStopTime.parseCsv(utf8.decode(files['stop_times.txt']!, allowMalformed: true)),\n      'trips': GtfsTrip.parseCsv(utf8.decode(files['trips.txt']!, allowMalformed: true)),
+      'stopTimes': GtfsStopTime.parseCsv(utf8.decode(files['stop_times.txt']!, allowMalformed: true)),
+      'trips': GtfsTrip.parseCsv(utf8.decode(files['trips.txt']!, allowMalformed: true)),
     };
   }
 }
