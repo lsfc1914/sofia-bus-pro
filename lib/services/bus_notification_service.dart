@@ -9,7 +9,7 @@ class BusNotificationService {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
-    await _plugin.initialize(settings: settings);
+    await _plugin.initialize(settings);
   }
 
   Future<void> requestPermission() async {
@@ -34,10 +34,10 @@ class BusNotificationService {
       ),
     );
     await _plugin.show(
-      id: id,
-      title: 'Автобус ' + line + ' наближава',
-      body: stopName + ' • на около ' + distanceMeters.toString() + ' м от спирката',
-      notificationDetails: details,
+      id,
+      'Автобус ' + line + ' наближава',
+      stopName + ' • на около ' + distanceMeters.toString() + ' м от спирката',
+      details,
     );
   }
 }
