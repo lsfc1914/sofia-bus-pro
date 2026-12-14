@@ -59,7 +59,7 @@ class _MapScreenState extends State<MapScreen> {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(vehicle.timestamp! * 1000).toLocal();
     final timeText = updatedAt == null
-        ? 'Няма времеви печат'
+        ? null
         : '${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')}:${updatedAt.second.toString().padLeft(2, '0')}';
     final age = updatedAt == null ? null : DateTime.now().difference(updatedAt);
     final freshness = age == null
@@ -80,45 +80,114 @@ class _MapScreenState extends State<MapScreen> {
         : speedKmh < 0 || speedKmh > 120
             ? 'Ненадеждна стойност'
             : '${speedKmh.toStringAsFixed(1)} km/h';
+    final prominentId = vehicle.vehicleLabel?.trim().isNotEmpty == true
+        ? vehicle.vehicleLabel!.trim()
+        : vehicle.vehicleId?.trim().isNotEmpty == true
+            ? vehicle.vehicleId!.trim()
+            : 'Няма идентификатор';
+    final prominentLabel = vehicle.vehicleLabel?.trim().isNotEmpty == true
+        ? 'Номер на превозното средство'
+        : 'Вътрешен ID';
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetContext).size.height * 0.82),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-              Row(children: [
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFE5F0FF),
-                  child: Icon(Icons.directions_bus_filled_rounded, color: Color(0xFF1565C0)),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(child: Text('Превозно средство', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
-                IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded)),
-              ]),
-              const SizedBox(height: 12),
-              _vehicleInfoRow('Статус на позицията', freshness),
-              _vehicleInfoRow('Номер на превозното средство', vehicle.vehicleLabel),
-              _vehicleInfoRow('Вътрешен ID на превозното средство', vehicle.vehicleId),
-              _vehicleInfoRow('ID на линия', vehicle.routeId),
-              _vehicleInfoRow('ID на курс', vehicle.tripId),
-              _vehicleInfoRow('Посока на движение', bearingText),
-              _vehicleInfoRow('Скорост', speedText),
-              _vehicleInfoRow('Последна актуализация', timeText),
-              _vehicleInfoRow('Данните са на възраст', age == null ? null : age.inSeconds < 0 ? 'неизвестна' : '${age.inSeconds} сек.'),
-              const SizedBox(height: 12),
-              const Text(
-                'Позицията е получена от потока на градския транспорт в реално време. Някои данни може да не се предоставят за всяко превозно средство.',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
-              ),
-              ],
+        top: false,
+        child: DraggableScrollableSheet(
+          initialChildSize: 0.72,
+          minChildSize: 0.38,
+          maxChildSize: 0.92,
+          expand: false,
+          builder: (context, scrollController) => Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF4F7F5),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
+            child: Column(children: [
+              const SizedBox(height: 10),
+              Container(width: 42, height: 5,
+                decoration: BoxDecoration(color: Colors.black26,
+                  borderRadius: BorderRadius.circular(8))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                child: Row(children: [
+                  const CircleAvatar(backgroundColor: Color(0xFFE2ECE6),
+                    child: Icon(Icons.directions_bus_filled_rounded,
+                      color: Color(0xFF176B54))),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Превозно средство',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                  IconButton(tooltip: 'Затвори',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close_rounded)),
+                ]),
+              ),
+              Expanded(child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(color: const Color(0xFF176B54),
+                      borderRadius: BorderRadius.circular(22)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(prominentLabel,
+                          style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                        const SizedBox(height: 6),
+                        Text(prominentId,
+                          style: const TextStyle(color: Colors.white,
+                            fontSize: 26, fontWeight: FontWeight.w800),
+                          softWrap: true),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(color: Colors.white24,
+                            borderRadius: BorderRadius.circular(20)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.circle, size: 8, color: Color(0xFFB9F6CA)),
+                            const SizedBox(width: 7),
+                            Flexible(child: Text(freshness,
+                              style: const TextStyle(color: Colors.white,
+                                fontWeight: FontWeight.w600))),
+                          ]),
+                        ),
+                      ]),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.white,
+                      borderRadius: BorderRadius.circular(20)),
+                    child: Column(children: [
+                      _vehicleInfoRow('ID на линия', vehicle.routeId),
+                      _vehicleInfoRow('ID на курс', vehicle.tripId),
+                      _vehicleInfoRow('Вътрешен ID', vehicle.vehicleId),
+                      _vehicleInfoRow('Посока', bearingText),
+                      _vehicleInfoRow('Скорост', speedText),
+                      _vehicleInfoRow('Последна актуализация', timeText),
+                      _vehicleInfoRow('Възраст на данните',
+                        age == null || age.inSeconds < 0 ? null : '${age.inSeconds} сек.'),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: const Color(0xFFE2ECE6),
+                      borderRadius: BorderRadius.circular(16)),
+                    child: const Row(crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded, color: Color(0xFF176B54)),
+                        SizedBox(width: 10),
+                        Expanded(child: Text(
+                          'Данните идват от потока на градския транспорт в реално време. Номерът на превозното средство се показва само когато операторът го предоставя.',
+                          style: TextStyle(color: Color(0xFF38564A), fontSize: 12))),
+                      ]),
+                  ),
+                ],
+              )),
+            ]),
           ),
         ),
       ),
@@ -134,11 +203,14 @@ class _MapScreenState extends State<MapScreen> {
   Widget _vehicleInfoRow(String label, String? value) {
     final shown = value == null || value.trim().isEmpty ? 'Няма данни' : value;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(children: [
-        Expanded(child: Text(label, style: const TextStyle(color: Colors.black54))),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 5,
+          child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 13))),
         const SizedBox(width: 12),
-        Flexible(child: Text(shown, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
+        Expanded(flex: 6,
+          child: Text(shown, textAlign: TextAlign.end, softWrap: true,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
       ]),
     );
   }
