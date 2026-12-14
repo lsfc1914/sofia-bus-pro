@@ -22,21 +22,31 @@ class _MapScreenState extends State<MapScreen> {
   late Future<List<GtfsLiveVehicle>> _vehiclesFuture;
   String _search = '';
   Timer? _vehicleRefreshTimer;
+  bool _vehicleRefreshInProgress = false;
 
   @override
   void initState() {
     super.initState();
     _stopsFuture = _gtfsService.fetchStops();
     _vehiclesFuture = _gtfsService.fetchLiveVehicles();
-    _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshVehicles());
+    _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 20), (_) => _refreshVehicles());
     _searchController.addListener(() {
       if (mounted) setState(() => _search = _searchController.text.trim().toLowerCase());
     });
   }
 
-  void _refreshVehicles() {
-    if (!mounted) return;
-    setState(() => _vehiclesFuture = _gtfsService.fetchLiveVehicles());
+  Future<void> _refreshVehicles() async {
+    if (!mounted || _vehicleRefreshInProgress) return;
+    _vehicleRefreshInProgress = true;
+    try {
+      final vehicles = await _gtfsService.fetchLiveVehicles();
+      if (!mounted) return;
+      setState(() => _vehiclesFuture = Future.value(vehicles));
+    } catch (_) {
+      // Keep the last successful vehicle snapshot visible if a refresh fails.
+    } finally {
+      _vehicleRefreshInProgress = false;
+    }
   }
 
   @override
@@ -47,10 +57,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _reload() {
-    setState(() {
-      _stopsFuture = _gtfsService.fetchStops();
-      _vehiclesFuture = _gtfsService.fetchLiveVehicles();
-    });
+    setState(() => _stopsFuture = _gtfsService.fetchStops());
+    _refreshVehicles();
   }
 
 
