@@ -79,6 +79,9 @@ class _MapScreenState extends State<MapScreen> {
                   MarkerLayer(
                     markers: filteredStops.map((stop) => Marker(
                       point: LatLng(stop.latitude, stop.longitude),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => StopDetailScreen(stop: stop),
+                      )),
                       width: 42,
                       height: 42,
                       child: Tooltip(
