@@ -296,8 +296,16 @@ class _MapScreenState extends State<MapScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Карта на София'),
-        backgroundColor: const Color(0xFF176B54),
+        backgroundColor: const Color(0xFF10251F),
         foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.2,
+        ),
         actions: [
           IconButton(
             tooltip: 'Обнови спирките',
@@ -341,10 +349,18 @@ class _MapScreenState extends State<MapScreen> {
                         )),
                         child: Tooltip(
                         message: stop.stopName + (stop.stopCode == null || stop.stopCode!.isEmpty ? '' : '\nКод: ' + stop.stopCode!),
-                        child: const Icon(
-                          Icons.location_on_rounded,
-                          color: Color(0xFF176B54),
-                          size: 31,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF174B38),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.5),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x33000000), blurRadius: 7, offset: Offset(0, 2)),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.directions_transit_filled_rounded,
+                            color: Color(0xFFB7F36B), size: 18),
                         ),
                         ),
                       ),
@@ -364,10 +380,18 @@ class _MapScreenState extends State<MapScreen> {
                           message: 'Превозно средство в реално време'
                               + (vehicle.vehicleLabel == null || vehicle.vehicleLabel!.isEmpty ? '' : '\nНомер: ${vehicle.vehicleLabel}')
                               + (vehicle.routeId == null || vehicle.routeId!.isEmpty ? '' : '\nЛиния: ${vehicle.routeId}'),
-                          child: const Icon(
-                            Icons.directions_bus_filled_rounded,
-                            color: Color(0xFF1565C0),
-                            size: 28,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10251F),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x44000000), blurRadius: 8, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.directions_bus_filled_rounded,
+                              color: Color(0xFFB7F36B), size: 20),
                           ),
                         ),
                       ))).toList();
@@ -420,14 +444,15 @@ class _MapScreenState extends State<MapScreen> {
                 left: 12,
                 right: 12,
                 child: Material(
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(14),
-                  color: Colors.white,
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(18),
+                  color: const Color(0xFF10251F),
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Търси спирка, код или име…',
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF176B54)),
+                      hintText: 'Търси спирка, линия или код…',
+                      hintStyle: const TextStyle(color: Color(0xFFB7C7BD), fontSize: 14),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFB7F36B)),
                       suffixIcon: _search.isEmpty
                           ? null
                           : IconButton(
@@ -436,7 +461,10 @@ class _MapScreenState extends State<MapScreen> {
                               icon: const Icon(Icons.close_rounded),
                             ),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      suffixIconColor: const Color(0xFFB7F36B),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                   ),
                 ),
@@ -468,15 +496,19 @@ class _MapScreenState extends State<MapScreen> {
                   left: 12,
                   bottom: 12,
                   child: Card(
+                    color: const Color(0xEE10251F),
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(_search.isEmpty
-                              ? 'Заредени спирки: ' + stops.length.toString()
-                              : 'Намерени спирки: ' + filteredStops.length.toString()),
+                              ? 'СПИРКИ  ·  ' + stops.length.toString()
+                              : 'РЕЗУЛТАТИ  ·  ' + filteredStops.length.toString(),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.5)),
                           const SizedBox(height: 4),
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.circle, size: 8,
@@ -491,7 +523,7 @@ class _MapScreenState extends State<MapScreen> {
                                 : _lastVehicleRefresh == null
                                     ? 'Зареждане на автобусите…'
                                     : 'Обновено преди ${DateTime.now().difference(_lastVehicleRefresh!).inSeconds} сек.',
-                              style: const TextStyle(fontSize: 12)),
+                              style: const TextStyle(fontSize: 11, color: Color(0xFFD4E1D8), fontWeight: FontWeight.w500)),
                           ]),
                         ],
                       ),
