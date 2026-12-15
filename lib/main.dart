@@ -22,9 +22,31 @@ class SofiaBusProApp extends StatelessWidget {
     title: 'Sofia Bus Pro',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B54)),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF174B38), brightness: Brightness.light),
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFFF4F7F5),
+      scaffoldBackgroundColor: const Color(0xFFF3F6F4),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF10251F),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF10251F),
+        indicatorColor: const Color(0xFF28513E),
+        elevation: 8,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? const Color(0xFFB7F36B) : const Color(0xFFB7C7BD),
+        )),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? const Color(0xFFB7F36B) : const Color(0xFFB7C7BD),
+          size: 22,
+        )),
+      ),
     ),
     home: const HomeScreen(),
   );
@@ -138,9 +160,13 @@ class _HomeTab extends StatelessWidget {
       actions: [IconButton(tooltip: 'Известия', onPressed: () {},
         icon: const Icon(Icons.notifications_none_rounded))]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      Container(padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: const Color(0xFF176B54),
-          borderRadius: BorderRadius.circular(24)),
+      Container(padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF174B38), Color(0xFF10251F)]),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: const [BoxShadow(color: Color(0x2210241F), blurRadius: 18, offset: Offset(0, 8))],
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Здравей! 👋', style: TextStyle(color: Colors.white70)),
