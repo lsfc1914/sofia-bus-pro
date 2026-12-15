@@ -24,14 +24,20 @@ class _MapScreenState extends State<MapScreen> {
   String _search = '';
   Timer? _vehicleRefreshTimer;
   Timer? _searchDebounceTimer;
+  Timer? _vehicleStatusTimer;
+  DateTime? _lastVehicleRefresh;
+  bool _vehicleRefreshError = false;
   bool _vehicleRefreshInProgress = false;
 
   @override
   void initState() {
     super.initState();
     _stopsFuture = _gtfsService.fetchStops();
-    _vehiclesFuture = _gtfsService.fetchLiveVehicles();
+    _vehiclesFuture = _loadInitialVehicles();
     _vehicleRefreshTimer = Timer.periodic(const Duration(seconds: 20), (_) => _refreshVehicles());
+    _vehicleStatusTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _lastVehicleRefresh != null) setState(() {});
+    });
     _searchController.text = widget.initialSearch;
     _search = widget.initialSearch.trim().toLowerCase();
     _searchController.addListener(() {
@@ -53,6 +59,20 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  Future<List<GtfsLiveVehicle>> _loadInitialVehicles() async {
+    try {
+      final vehicles = await _gtfsService.fetchLiveVehicles();
+      if (mounted) setState(() {
+        _lastVehicleRefresh = DateTime.now();
+        _vehicleRefreshError = false;
+      });
+      return vehicles;
+    } catch (_) {
+      if (mounted) setState(() => _vehicleRefreshError = true);
+      rethrow;
+    }
+  }
+
   Future<void> _refreshVehicles() async {
     if (!mounted || _vehicleRefreshInProgress) return;
     _vehicleRefreshInProgress = true;
@@ -70,6 +90,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _vehicleRefreshTimer?.cancel();
+    _vehicleStatusTimer?.cancel();
     _searchDebounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -441,9 +462,31 @@ class _MapScreenState extends State<MapScreen> {
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Text(_search.isEmpty
-                          ? 'Заредени спирки: ' + stops.length.toString()
-                          : 'Намерени спирки: ' + filteredStops.length.toString()),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_search.isEmpty
+                              ? 'Заредени спирки: ' + stops.length.toString()
+                              : 'Намерени спирки: ' + filteredStops.length.toString()),
+                          const SizedBox(height: 4),
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.circle, size: 8,
+                              color: _vehicleRefreshError
+                                  ? Colors.red
+                                  : _lastVehicleRefresh == null
+                                      ? Colors.orange
+                                      : Colors.green),
+                            const SizedBox(width: 6),
+                            Text(_vehicleRefreshError
+                                ? 'Проблем с обновяването на автобусите'
+                                : _lastVehicleRefresh == null
+                                    ? 'Зареждане на автобусите…'
+                                    : 'Обновено преди ${DateTime.now().difference(_lastVehicleRefresh!).inSeconds} сек.',
+                              style: const TextStyle(fontSize: 12)),
+                          ]),
+                        ],
+                      ),
                     ),
                   ),
                 ),
