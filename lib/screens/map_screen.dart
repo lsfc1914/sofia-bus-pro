@@ -131,14 +131,17 @@ class _MapScreenState extends State<MapScreen> {
             : age.inMinutes < 3
                 ? const Color(0xFFFFE082)
                 : const Color(0xFFFF8A80);
-    final bearingText = vehicle.bearing == null
-        ? null
+    final bearingText = vehicle.bearing == null ||
+            !vehicle.bearing!.isFinite || vehicle.bearing! < 0 || vehicle.bearing! >= 360
+        ? 'Не се подава от GPS'
         : '${vehicle.bearing!.round()}° (${_compassDirection(vehicle.bearing!)})';
-    final speedKmh = vehicle.speed == null ? null : vehicle.speed! * 3.6;
-    final speedText = speedKmh == null
+    final speedKmh = vehicle.speed == null || !vehicle.speed!.isFinite
         ? null
+        : vehicle.speed! * 3.6;
+    final speedText = speedKmh == null
+        ? 'Не се подава от GPS'
         : speedKmh < 0 || speedKmh > 120
-            ? 'Ненадеждна стойност'
+            ? 'Извън надеждния диапазон'
             : '${speedKmh.toStringAsFixed(1)} km/h';
     final prominentId = vehicle.vehicleLabel?.trim().isNotEmpty == true
         ? vehicle.vehicleLabel!.trim()
@@ -237,8 +240,8 @@ class _MapScreenState extends State<MapScreen> {
                           vehicle.vehicleId?.trim().isNotEmpty == true &&
                           vehicle.vehicleId!.trim() != prominentId)
                         _vehicleInfoRow('Вътрешен ID', vehicle.vehicleId),
-                      _vehicleInfoRow('Посока', bearingText),
-                      _vehicleInfoRow('Скорост', speedText),
+                      _vehicleInfoRow('Посока на движение (GPS)', bearingText),
+                      _vehicleInfoRow('Скорост (GPS)', speedText),
                       _vehicleInfoRow('Последна актуализация', timeText),
                       _vehicleInfoRow('Възраст на данните',
                         age == null || age.inSeconds < 0 ? null : '${age.inSeconds} сек.'),
