@@ -23,10 +23,13 @@ jobs:
       - name: Build Docker image
         run: docker build --platform linux/amd64 --tag sofia-bus-pro-api:${{ github.sha }} backend
 
-      - name: Push image to Bunny Container Registry
-        run: bunny registry push sofia-bus-pro-api:${{ github.sha }}
+      - name: Authenticate with Bunny.net
+        run: bunny login --api-key "$BUNNYNET_API_KEY"
         env:
           BUNNYNET_API_KEY: ${{ secrets.BUNNYNET_API_KEY }}
+
+      - name: Push image to Bunny Container Registry
+        run: bunny registry push sofia-bus-pro-api:${{ github.sha }}
 
       - name: Update image on Magic Containers
         uses: BunnyWay/actions/container-update-image@main
