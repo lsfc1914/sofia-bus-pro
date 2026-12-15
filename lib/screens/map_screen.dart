@@ -79,8 +79,13 @@ class _MapScreenState extends State<MapScreen> {
     try {
       final vehicles = await _gtfsService.fetchLiveVehicles();
       if (!mounted) return;
-      setState(() => _vehiclesFuture = Future.value(vehicles));
+      setState(() {
+        _vehiclesFuture = Future.value(vehicles);
+        _lastVehicleRefresh = DateTime.now();
+        _vehicleRefreshError = false;
+      });
     } catch (_) {
+      if (mounted) setState(() => _vehicleRefreshError = true);
       // Keep the last successful vehicle snapshot visible if a refresh fails.
     } finally {
       _vehicleRefreshInProgress = false;
