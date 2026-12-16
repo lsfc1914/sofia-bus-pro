@@ -28,13 +28,15 @@ import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -70,15 +72,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sofiabuspro.nativeapp.data.AppSettings
 import com.sofiabuspro.nativeapp.data.TransitLine
 import com.sofiabuspro.nativeapp.data.TransitType
 import com.sofiabuspro.nativeapp.data.TransitUiState
 import com.sofiabuspro.nativeapp.data.TransitVehicle
 import com.sofiabuspro.nativeapp.data.sampleLines
 import com.sofiabuspro.nativeapp.data.sampleStops
+import com.sofiabuspro.nativeapp.ui.strings.AppStrings
 import kotlinx.coroutines.launch
 
 private val Accent = Color(0xFF8FDB6A)
@@ -90,17 +96,56 @@ private val Muted = Color(0xFFB7C2B3)
 @Composable
 fun SofiaTransitApp(
     state: TransitUiState,
+    settings: AppSettings,
+    strings: AppStrings,
     onSelectVehicle: (String?) -> Unit,
     onSetSelectedLines: (Set<String>) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    onToggleLanguage: () -> Unit,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    appVersion: String
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    var english by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var scheduleVehicle by remember { mutableStateOf<TransitVehicle?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var centerMapRequest by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val english = settings.isEnglish
+    fun tap() {
+        if (settings.hapticsEnabled) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    if (showSettings) {
+        Scaffold(
+            containerColor = Color(0xFF101410),
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                SettingsScreen(
+                    settings = settings,
+                    appVersion = appVersion,
+                    strings = strings,
+                    onBack = {
+                        showSettings = false
+                        selectedTab = 0
+                    },
+                    onUpdate = onUpdateSettings,
+                    onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+                )
+            }
+        }
+        return
+    }
 
     Scaffold(
         containerColor = Color(0xFF101410),
@@ -110,6 +155,7 @@ fun SofiaTransitApp(
                 selectedTab = selectedTab,
                 english = english,
                 onSelect = { index ->
+                    tap()
                     selectedTab = index
                     when (index) {
                         0 -> Unit
@@ -117,10 +163,9 @@ fun SofiaTransitApp(
                             onSelectVehicle(null)
                             showFilters = true
                         }
+                        4 -> showSettings = true
                         else -> scope.launch {
-                            snackbarHostState.showSnackbar(
-                                if (english) "This section is coming soon" else "Този раздел предстои"
-                            )
+                            snackbarHostState.showSnackbar(strings.comingSoon)
                         }
                     }
                 }
@@ -135,6 +180,10 @@ fun SofiaTransitApp(
             TransitMap(
                 vehicles = state.visibleVehicles,
                 centerRequest = centerMapRequest,
+                mapStyle = settings.mapStyle,
+                initialZoom = settings.initialZoom,
+                startPosition = settings.startPosition,
+                showVehicleArrow = !settings.hideVehicleArrow,
                 modifier = Modifier.fillMaxSize(),
                 onVehicleClick = { id ->
                     showFilters = false
@@ -150,8 +199,8 @@ fun SofiaTransitApp(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 MapHeader(
-                    english = english,
-                    onToggleLanguage = { english = !english }
+                    strings = strings,
+                    onToggleLanguage = onToggleLanguage
                 )
                 if (state.selectedLines.isNotEmpty()) {
                     val activeLines = sampleLines.filter { it.key in state.selectedLines }
@@ -184,15 +233,72 @@ fun SofiaTransitApp(
                     .padding(end = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (!settings.hidePremiumButton) {
+                    MapActionButton(
+                        icon = Icons.Default.WorkspacePremium,
+                        description = strings.premium,
+                        onClick = {
+                            tap()
+                            scope.launch { snackbarHostState.showSnackbar(strings.premiumFeature) }
+                        }
+                    )
+                }
+                MapActionButton(
+                    icon = Icons.Default.Share,
+                    description = strings.shareApp,
+                    onClick = {
+                        tap()
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, strings.shareApp),
+                                null
+                            )
+                        )
+                    }
+                )
                 MapActionButton(
                     icon = Icons.Default.MyLocation,
-                    description = if (english) "Center on Sofia" else "Центрирай картата",
-                    onClick = { centerMapRequest++ }
+                    description = strings.compass,
+                    onClick = {
+                        tap()
+                        centerMapRequest++
+                    }
+                )
+                if (!settings.hideAttractionsButton) {
+                    MapActionButton(
+                        icon = Icons.Default.Place,
+                        description = strings.attractions,
+                        onClick = {
+                            tap()
+                            scope.launch { snackbarHostState.showSnackbar(strings.comingSoon) }
+                        }
+                    )
+                }
+                if (!settings.hidePinButton) {
+                    MapActionButton(
+                        icon = Icons.Default.PushPin,
+                        description = strings.savedPlaces,
+                        onClick = {
+                            tap()
+                            scope.launch { snackbarHostState.showSnackbar(strings.comingSoon) }
+                        }
+                    )
+                }
+                MapActionButton(
+                    icon = Icons.Default.Star,
+                    description = strings.favorites,
+                    onClick = {
+                        tap()
+                        scope.launch { snackbarHostState.showSnackbar(strings.comingSoon) }
+                    }
                 )
                 MapActionButton(
                     icon = Icons.Default.FilterAlt,
                     description = if (english) "Filter lines" else "Филтрирай линии",
                     onClick = {
+                        tap()
                         onSelectVehicle(null)
                         showFilters = true
                     }
@@ -262,16 +368,33 @@ fun SofiaTransitApp(
                         )
                     )
                 },
+                onSchedule = {
+                    scheduleVehicle = state.selectedVehicle
+                    onSelectVehicle(null)
+                },
                 onMessage = { message ->
                     scope.launch { snackbarHostState.showSnackbar(message) }
                 }
             )
         }
     }
+
+    scheduleVehicle?.let { vehicle ->
+        ModalBottomSheet(
+            onDismissRequest = { scheduleVehicle = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            ScheduleScreen(
+                vehicle = vehicle,
+                strings = strings,
+                onBack = { scheduleVehicle = null }
+            )
+        }
+    }
 }
 
 @Composable
-private fun MapHeader(english: Boolean, onToggleLanguage: () -> Unit) {
+private fun MapHeader(strings: AppStrings, onToggleLanguage: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = DarkSurface.copy(alpha = 0.96f)),
         shape = RoundedCornerShape(20.dp)
@@ -285,16 +408,16 @@ private fun MapHeader(english: Boolean, onToggleLanguage: () -> Unit) {
             Icon(Icons.Default.DirectionsBus, null, tint = Accent, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Sofia Bus Pro", fontWeight = FontWeight.Bold)
+                Text(strings.appTitle, fontWeight = FontWeight.Bold)
                 Text(
-                    if (english) "DEMO · updates every 4 sec" else "ДЕМО · обновяване на 4 сек.",
+                    strings.demoSubtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = Accent
                 )
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onToggleLanguage) {
-                Text(if (english) "EN" else "БГ", color = Accent)
+                Text(if (strings.isEnglish) "EN" else "БГ", color = Accent)
             }
         }
     }
@@ -540,6 +663,7 @@ private fun LineNumberButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VehicleDetailsSheet(
     vehicle: TransitVehicle,
@@ -549,6 +673,7 @@ private fun VehicleDetailsSheet(
     onToggleFavorite: () -> Unit,
     onFilter: () -> Unit,
     onShare: () -> Unit,
+    onSchedule: () -> Unit,
     onMessage: (String) -> Unit
 ) {
     val progress = vehicle.currentStop.toFloat() / vehicle.totalStops
@@ -613,11 +738,9 @@ private fun VehicleDetailsSheet(
             DetailAction(Icons.Default.ReportProblem, if (english) "Report" else "Сигнал", false) {
                 onMessage(if (english) "Report form is coming soon" else "Формата за сигнал предстои")
             }
-            DetailAction(Icons.Default.Schedule, if (english) "Timetable" else "Разписание", false) {
-                onMessage(if (english) "Timetables are coming soon" else "Разписанията предстоят")
-            }
+            DetailAction(Icons.Default.Schedule, if (english) "Timetable" else "Разписание", false, onSchedule)
             DetailAction(Icons.Default.Refresh, if (english) "Refresh" else "Обнови", false) {
-                onMessage(if (english) "Mock vehicle data refreshes automatically" else "Демо данните се обновяват автоматично")
+                onMessage(if (english) "Demo data refreshes automatically" else "Демо данните се обновяват автоматично")
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -2,6 +2,9 @@ package com.sofiabuspro.nativeapp.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sofiabuspro.nativeapp.data.AppSettings
+import com.sofiabuspro.nativeapp.data.AppLanguage
+import com.sofiabuspro.nativeapp.data.SettingsRepository
 import com.sofiabuspro.nativeapp.data.TransitRepository
 import com.sofiabuspro.nativeapp.data.TransitUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,15 +16,24 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class TransitViewModel @Inject constructor(
+    private val settingsRepository: SettingsRepository,
     repository: TransitRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TransitUiState())
     val uiState = _uiState.asStateFlow()
 
+    private val _settings = MutableStateFlow(AppSettings())
+    val settings = _settings.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.observeVehicles().collect { vehicles ->
                 _uiState.update { it.copy(vehicles = vehicles) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.settings.collect { settings ->
+                _settings.value = settings
             }
         }
     }
@@ -39,6 +51,20 @@ class TransitViewModel @Inject constructor(
             val favorites = state.favoriteVehicleIds.toMutableSet()
             if (!favorites.add(vehicleId)) favorites.remove(vehicleId)
             state.copy(favoriteVehicleIds = favorites)
+        }
+    }
+
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        viewModelScope.launch {
+            settingsRepository.edit(transform)
+        }
+    }
+
+    fun toggleLanguage() {
+        updateSettings { settings ->
+            settings.copy(
+                language = if (settings.language == AppLanguage.BG) AppLanguage.EN else AppLanguage.BG
+            )
         }
     }
 }
