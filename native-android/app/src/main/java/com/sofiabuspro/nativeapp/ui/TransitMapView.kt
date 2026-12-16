@@ -20,6 +20,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sofiabuspro.nativeapp.data.MapStartPosition
+import com.sofiabuspro.nativeapp.data.MapStyleId
 import com.sofiabuspro.nativeapp.data.TransitVehicle
 import com.sofiabuspro.nativeapp.data.sampleMapStops
 import org.osmdroid.config.Configuration
@@ -34,12 +36,17 @@ private val SofiaCenter = GeoPoint(42.6977, 23.3219)
 fun TransitMap(
     vehicles: List<TransitVehicle>,
     centerRequest: Int,
+    mapStyle: MapStyleId,
+    initialZoom: Int,
+    startPosition: MapStartPosition,
+    showVehicleArrow: Boolean,
     modifier: Modifier = Modifier,
     onVehicleClick: (String) -> Unit
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnVehicleClick = rememberUpdatedState(onVehicleClick)
     val latestVehicles = rememberUpdatedState(vehicles)
+    val latestArrowVisible = rememberUpdatedState(showVehicleArrow)
     val mapView = remember { mutableStateOf<TransitOsmMapView?>(null) }
 
     AndroidView(
@@ -47,12 +54,21 @@ fun TransitMap(
         factory = { context ->
             TransitOsmMapView(context).also { view ->
                 mapView.value = view
-                view.renderVehicles(latestVehicles.value) { id -> latestOnVehicleClick.value(id) }
+                view.applyInitialZoom(initialZoom)
+                view.applyStartPosition(startPosition)
+                view.renderVehicles(latestVehicles.value, latestArrowVisible.value) { id ->
+                    latestOnVehicleClick.value(id)
+                }
             }
         },
         update = { view ->
             mapView.value = view
-            view.renderVehicles(latestVehicles.value) { id -> latestOnVehicleClick.value(id) }
+            if (view.currentStyleId != mapStyle.id) {
+                view.setMapStyle(mapStyle)
+            }
+            view.renderVehicles(latestVehicles.value, latestArrowVisible.value) { id ->
+                latestOnVehicleClick.value(id)
+            }
         }
     )
 
@@ -79,26 +95,15 @@ fun TransitMap(
 private class TransitOsmMapView(context: Context) : MapView(context) {
     private val vehicleMarkers = mutableMapOf<String, Marker>()
     private var vehicleClick: (String) -> Unit = {}
+    var currentStyleId: String = MapStyleId.DARK.id
+        private set
 
     init {
         Configuration.getInstance().userAgentValue = context.packageName
-        setTileSource(
-            XYTileSource(
-                "CARTO Dark",
-                0,
-                19,
-                256,
-                ".png",
-                arrayOf(
-                    "https://a.basemaps.cartocdn.com/dark_all/",
-                    "https://b.basemaps.cartocdn.com/dark_all/",
-                    "https://c.basemaps.cartocdn.com/dark_all/"
-                )
-            )
-        )
+        setMapStyle(MapStyleId.DARK)
         setMultiTouchControls(true)
         setBuiltInZoomControls(false)
-        controller.setZoom(14.5)
+        controller.setZoom(15.0)
         controller.setCenter(SofiaCenter)
         sampleMapStops.forEach { stop ->
             Marker(this).apply {
@@ -113,7 +118,17 @@ private class TransitOsmMapView(context: Context) : MapView(context) {
         }
     }
 
-    fun renderVehicles(vehicles: List<TransitVehicle>, onVehicleClick: (String) -> Unit) {
+    fun setMapStyle(style: MapStyleId) {
+        currentStyleId = style.id
+        setTileSource(mapTileSource(style, context))
+        invalidate()
+    }
+
+    fun renderVehicles(
+        vehicles: List<TransitVehicle>,
+        showArrow: Boolean,
+        onVehicleClick: (String) -> Unit
+    ) {
         vehicleClick = onVehicleClick
         val visibleIds = vehicles.mapTo(mutableSetOf()) { it.id }
         (vehicleMarkers.keys - visibleIds).forEach { id ->
@@ -134,7 +149,7 @@ private class TransitOsmMapView(context: Context) : MapView(context) {
             marker.position = GeoPoint(vehicle.latitude, vehicle.longitude)
             marker.title = "${vehicle.type.labelBg} ${vehicle.lineNumber}"
             marker.snippet = vehicle.destination
-            marker.icon = VehicleMarkerDrawable(context, vehicle).apply {
+            marker.icon = VehicleMarkerDrawable(context, vehicle, showArrow).apply {
                 setBounds(0, 0, intrinsicWidth, intrinsicHeight)
             }
         }
@@ -168,7 +183,8 @@ private class StopMarkerDrawable(context: Context) : Drawable() {
 
 private class VehicleMarkerDrawable(
     context: Context,
-    private val vehicle: TransitVehicle
+    private val vehicle: TransitVehicle,
+    private val showArrow: Boolean
 ) : Drawable() {
     private val density = context.resources.displayMetrics.density
     private val markerSize = (64 * density).toInt()
@@ -210,16 +226,18 @@ private class VehicleMarkerDrawable(
         canvas.drawCircle(centerX, centerY, radius, circlePaint)
         canvas.drawCircle(centerX, centerY, radius, ringPaint)
 
-        val arrow = Path().apply {
-            moveTo(centerX, centerY - radius - 7 * density)
-            lineTo(centerX - 5 * density, centerY - radius + 1 * density)
-            lineTo(centerX + 5 * density, centerY - radius + 1 * density)
-            close()
+        if (showArrow) {
+            val arrow = Path().apply {
+                moveTo(centerX, centerY - radius - 7 * density)
+                lineTo(centerX - 5 * density, centerY - radius + 1 * density)
+                lineTo(centerX + 5 * density, centerY - radius + 1 * density)
+                close()
+            }
+            canvas.save()
+            canvas.rotate(vehicle.heading, centerX, centerY)
+            canvas.drawPath(arrow, arrowPaint)
+            canvas.restore()
         }
-        canvas.save()
-        canvas.rotate(vehicle.heading, centerX, centerY)
-        canvas.drawPath(arrow, arrowPaint)
-        canvas.restore()
 
         canvas.drawText(vehicle.type.emoji, centerX, centerY - 1 * density, emojiPaint)
         canvas.drawText(vehicle.lineNumber, centerX, centerY + 18 * density, labelPaint)

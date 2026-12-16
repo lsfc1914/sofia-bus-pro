@@ -25,3 +25,13 @@ a dark OpenStreetMap-based map, simulated moving Sofia vehicles, vehicle details
 and line filters. The map uses public CARTO tiles based on OpenStreetMap data and
 requires an internet connection. Vehicle positions are mock data, not a live feed.
 
+Recent additions (0.2.0):
+
+- Settings screen with DataStore persistence: BG/EN language toggle, map style
+  (dark / light / contrast), dark mode, initial zoom, map start position, keep
+  screen on, service stops, haptic feedback, and hideable floating map buttons.
+- Timetable screen opened from vehicle details: holiday toggle, stop dropdown,
+  and an hourly departure table generated from the demo line data.
+- Floating map actions: premium (crown), share, compass/my location, attractions,
+  saved places pin, and favorites.
+
